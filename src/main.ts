@@ -15,6 +15,7 @@ import {
   registerProtocol,
 } from "./native/deepLink";
 import { initDiscordRpc } from "./native/discordRpc";
+import { destroyKeybinds, initKeybinds } from "./native/keybinds";
 import { initTray } from "./native/tray";
 import { destroyVirtualMic, initVirtualMic } from "./native/virtualMic";
 import { BUILD_URL, createMainWindow, mainWindow } from "./native/window";
@@ -98,6 +99,7 @@ if (acquiredLock) {
     initTray();
     initDiscordRpc();
     initVirtualMic();
+    initKeybinds();
     initAutoLaunch();
     initBadges();
 
@@ -175,6 +177,7 @@ if (acquiredLock) {
   app.on("will-quit", (e) => {
     if (readyToQuit) return;
     e.preventDefault();
+    destroyKeybinds();
     destroyVirtualMic().finally(() => {
       readyToQuit = true;
       app.quit();

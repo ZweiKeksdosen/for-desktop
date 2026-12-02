@@ -4,6 +4,7 @@ import trayIconAsset from "../../assets/desktop/icon.png?asset";
 import macOsTrayIconAsset from "../../assets/desktop/iconTemplate.png?asset";
 import { version } from "../../package.json";
 
+import { openKeybindsSettings } from "./keybinds";
 import { mainWindow, quitApp } from "./window";
 
 // internal tray state
@@ -53,6 +54,11 @@ export function updateTrayMenu() {
         ]),
       },
       { type: "separator" },
+      {
+        label: "Keybinds…",
+        type: "normal",
+        click: openKeybindsSettings,
+      },
       {
         label: mainWindow.isVisible() ? "Hide App" : "Show App",
         type: "normal",

@@ -48,6 +48,31 @@ contextBridge.exposeInMainWorld("native", {
   screenPickerCallback: (idx: number, audio: boolean) =>
     ipcRenderer.send("screenPickerCallback", idx, audio),
 
+  keybinds: {
+    // fired when a global shortcut for "toggleMute" / "toggleDeafen" is pressed
+    // (returns a function that removes the listener again)
+    onTrigger: (callback: (action: "toggleMute" | "toggleDeafen") => void) => {
+      const listener = (_: unknown, action: "toggleMute" | "toggleDeafen") =>
+        callback(action);
+      ipcRenderer.on("keybind", listener);
+      return () => void ipcRenderer.removeListener("keybind", listener);
+    },
+    // per keybind id: whether the shortcut could be registered; sent after
+    // every change of the keybind list, once the new config has been sent
+    getStatus: () =>
+      ipcRenderer.invoke("keybinds:status") as Promise<Record<string, boolean>>,
+    onStatus: (callback: (status: Record<string, boolean>) => void) => {
+      const listener = (_: unknown, status: Record<string, boolean>) =>
+        callback(status);
+      ipcRenderer.on("keybinds:status", listener);
+      return () => void ipcRenderer.removeListener("keybinds:status", listener);
+    },
+    // pause / resume all shortcuts while a new combination is being recorded
+    suspend: () => ipcRenderer.send("keybinds:suspend"),
+    resume: () => ipcRenderer.send("keybinds:resume"),
+    openSettings: () => ipcRenderer.send("keybinds:openSettings"),
+  },
+
   isWayland: () => ipcRenderer.invoke("getIsWayland"),
   destroyVirtualMic: () => ipcRenderer.invoke("destroyVirtualMic"),
 

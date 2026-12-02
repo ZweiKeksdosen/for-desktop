@@ -4,6 +4,7 @@ import { ipcMain } from "electron";
 import Store from "electron-store";
 
 import { destroyDiscordRpc, initDiscordRpc } from "./discordRpc";
+import { registerKeybinds, sanitizeKeybinds } from "./keybinds";
 import { mainWindow } from "./window";
 
 const schema = {
@@ -28,6 +29,21 @@ const schema = {
   discordRpc: {
     type: "boolean",
   } as JSONSchema.Boolean,
+  keybinds: {
+    type: "array",
+    items: {
+      type: "object",
+      properties: {
+        id: { type: "string" },
+        action: {
+          type: "string",
+          enum: ["toggleMute", "toggleDeafen", "toggleWindow"],
+        },
+        accelerator: { type: "string" },
+      },
+      required: ["id", "action", "accelerator"],
+    },
+  } as JSONSchema.Array,
   windowState: {
     type: "object",
     properties: {
@@ -60,6 +76,7 @@ const store = new Store<DesktopConfig>({
     spellchecker: true,
     hardwareAcceleration: true,
     discordRpc: true,
+    keybinds: [],
     windowState: {
       x: 0,
       y: 0,
@@ -83,6 +100,7 @@ class Config {
       spellchecker: this.spellchecker,
       hardwareAcceleration: this.hardwareAcceleration,
       discordRpc: this.discordRpc,
+      keybinds: this.keybinds,
       windowState: this.windowState,
     };
   }
@@ -194,6 +212,22 @@ class Config {
     );
 
     this.sync();
+  }
+
+  get keybinds() {
+    return (store as never as { get(k: string): Keybind[] }).get("keybinds");
+  }
+
+  set keybinds(value: Keybind[]) {
+    (store as never as { set(k: string, value: Keybind[]): void }).set(
+      "keybinds",
+      sanitizeKeybinds(value),
+    );
+
+    // config first, then the registration status derived from it
+    this.sync();
+
+    registerKeybinds();
   }
 
   get windowState() {
